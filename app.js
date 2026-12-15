@@ -114,17 +114,24 @@ async function fillSample(){const id=(p,i)=>p+i+Date.now().toString(36);
  if(!S.menu.length)S.menu=Object.entries(SMENU).flatMap(([day,a],n)=>a.map((name,i)=>({id:id('m',n+'x'+i),day,cat:['Sarapan','Makan siang','Makan malam','Camilan'][i],name,portion:''})));
  await save('Menu contoh dimasukkan');render()}
 
-/* karakter: stroberi */
-const BERRY='<g><path d="M0 30C-22 22-34 2-28-14-22-28-8-24 0-20 8-24 22-28 28-14 34 2 22 22 0 30Z" fill="#e8566f"/><path d="M0-19-16-30-4-27 0-38 4-27 16-30Z" fill="#5fae6b"/><circle cx="-10" cy="-4" r="3" fill="#3a1620"/><circle cx="10" cy="-4" r="3" fill="#3a1620"/><path d="M-7 6Q0 13 7 6" fill="none" stroke="#3a1620" stroke-width="2.5" stroke-linecap="round"/><circle cx="-18" cy="4" r="4" fill="#ffb3bf"/><circle cx="18" cy="4" r="4" fill="#ffb3bf"/></g>';
-function hero(){const t=S.targets,f=S.food.filter(x=>x.date===iso()),cal=sum(f,'cal'),p=t.cal?Math.min(100,cal/t.cal*100):0,now=iso();
+/* karakter: stroberi, wajah mengikuti persentase ceklis harian */
+function berry(r){const ink='#3a1620',st=`fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"`;
+ const eyes=`<circle cx="-10" cy="-4" r="3" fill="${ink}"/><circle cx="10" cy="-4" r="3" fill="${ink}"/>`;
+ const face=r<=.25?`${eyes}<path d="M-15-11L-6-8M15-11L6-8" ${st}/><path d="M-7 12Q0 4 7 12" ${st}/><path d="M-11 1Q-14 7-11 9Q-8 7-11 1Z" fill="#7ec8ff"/>`
+ :r<=.5?`${eyes}<path d="M-6 9H6" ${st}/>`
+ :r<=.75?`${eyes}<path d="M-7 6Q0 11 7 6" ${st}/>`
+ :r<1?`${eyes}<path d="M-8 5Q0 15 8 5" ${st}/>`
+ :`<path d="M-15-2Q-10-9-5-2M5-2Q10-9 15-2" ${st}/><path d="M-9 4Q0 21 9 4Z" fill="${ink}"/><path d="M-4 12Q0 9 4 12Q0 16-4 12Z" fill="#ff8da1"/><path d="M32-26l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM-34-20l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffc933"/>`;
+ return `<g><path d="M0 30C-22 22-34 2-28-14-22-28-8-24 0-20 8-24 22-28 28-14 34 2 22 22 0 30Z" fill="#e8566f"/><path d="M0-19-16-30-4-27 0-38 4-27 16-30Z" fill="#5fae6b"/><circle cx="-18" cy="4" r="4" fill="#ffb3bf"/><circle cx="18" cy="4" r="4" fill="#ffb3bf"/>${face}</g>`}
+function hero(){const on=doneOn(iso()).length,tot=S.checklist.length,r=tot?on/tot:.75,msg=r<=.25?'Yuk mulai ceklisnya':r<=.5?'Lanjut, pelan-pelan saja':r<=.75?'Hampir separuh lebih!':r<1?'Tinggal sedikit lagi!':'Hebat, semua beres! ⭐';const t=S.targets,f=S.food.filter(x=>x.date===iso()),cal=sum(f,'cal'),p=t.cal?Math.min(100,cal/t.cal*100):0,now=iso();
  const end=S.profile.event||(S.profile.start?addDays(S.profile.start,30):null),left=end?Math.round((new Date(end+'T12:00')-new Date(now+'T12:00'))/864e5):null;
  const week=[-3,-2,-1,0,1,2,3].map(n=>{const d=addDays(now,n),c=doneOn(d).length;return `<div class="${n?'':'on'}">${dayName(d).slice(0,3)}<b>${+d.slice(8)}</b>${c&&c===S.checklist.length?'⭐':c?'•':'&nbsp;'}</div>`}).join('');
  const macro=(l,k)=>{const v=sum(f,k);return `<div>${l}<div class="bar ${t[k]&&v>t[k]?'over':''}"><i style="width:${t[k]?Math.min(100,v/t[k]*100):0}%"></i></div><b>${fmt(v,0)}</b> / ${t[k]?fmt(t[k],0):'–'} g</div>`};
  return `<div class="hero"><h1>Semangat${S.profile.name?', '+esc(S.profile.name):''}! 🌸</h1>${left>0?`<span class="chip">🎀 ${left} hari lagi menuju acaramu</span>`:left===0?'<span class="chip">🎉 Hari acaramu!</span>':''}
  <div class="week">${week}</div>
  <div class="panel"><div style="font-size:30px;font-weight:800;color:#d9536a">${fmt(cal,0)} <small>/ ${t.cal?fmt(t.cal,0):'–'} kkal</small></div>
- <div class="ring"><svg viewBox="0 0 240 150" role="img" aria-label="Kalori hari ini"><path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#fbe3e7" stroke-width="20" stroke-linecap="round"/>${p?`<path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#e8758a" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/>`:''}<g transform="translate(120 98) scale(1.35)">${BERRY}</g></svg></div>
- <b>${!t.cal?'Atur target di menu Lainnya':cal>t.cal?'Lewat '+fmt(cal-t.cal,0)+' kkal, besok lanjut lagi':'Masih ada '+fmt(t.cal-cal,0)+' kkal'}</b>
+ <div class="ring"><svg viewBox="0 0 240 150" role="img" aria-label="Kalori hari ini"><path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#fbe3e7" stroke-width="20" stroke-linecap="round"/>${p?`<path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#e8758a" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/>`:''}<g transform="translate(120 98) scale(1.35)">${berry(r)}</g></svg></div>
+ <div class="muted" style="margin-bottom:6px">Ceklis ${on}/${tot} · ${msg}</div><b>${!t.cal?'Atur target di menu Lainnya':cal>t.cal?'Lewat '+fmt(cal-t.cal,0)+' kkal, besok lanjut lagi':'Masih ada '+fmt(t.cal-cal,0)+' kkal'}</b>
  <div class="macros">${macro('Karbo','carb')}${macro('Protein','pro')}${macro('Lemak','fat')}</div></div></div>`}
 
 /* program dari PDF "Program Latihan 16 Des 2026 - 20 Jan 2027". [hari,gerakan,kategori,set,repetisi,beban,menit,catatan] */
@@ -151,10 +158,15 @@ async function applyPdf(){if(S.plan.length&&!confirm('Ganti program latihan seka
  for(const t of ['Tidur 7-9 jam','Sayur dan buah'])if(!S.checklist.some(c=>c.text===t))S.checklist.push({id:'c'+Date.now().toString(36)+S.checklist.length,text:t});
  await save('Program dari PDF dimasukkan');render()}
 
+function homeWorkout(){const d=iso(),list=S.plan.filter(x=>x.day===dayName(d)),ph=PHASES.find(p=>d>=p[0]&&d<=p[1]);
+ const fin=list.filter(x=>S.logs.some(l=>l.date===d&&l.name===x.name&&l.status!=='Dilewati')).length;
+ return `<div class="card"><h2>Latihan hari ini · ${dayName(d)}${list.length?` (${fin}/${list.length})`:''}</h2>${list.map(x=>{const lg=S.logs.find(l=>l.date===d&&l.name===x.name);
+  const info=x.name==='Treadmill'&&ph?`${ph[4]} · ${ph[5]} · incline ${ph[6]}`:[x.sets?x.sets+' set × '+(x.reps||'-'):x.reps,x.load?x.load+' kg':'',x.dur?x.dur+' mnt':''].filter(Boolean).join(' · ');
+  return `<div class="item"><div><b>${esc(x.name)}</b><br><small>${esc(info)}</small>${x.note?`<details><summary><small>Tips</small></summary><small>${esc(x.note)}</small></details>`:''}</div>${lg?`<button class="alt" data-edit="logs:${lg.id}">${lg.status==='Selesai'?'✓ ':''}${lg.status}</button>`:`<button data-log="${x.id}">Catat</button>`}</div>`}).join('')||(S.plan.length?'<p class="muted">Tidak ada jadwal hari ini.</p>':'<p class="muted">Belum ada program latihan.</p>')}</div>`}
+
 const V={
 home(){const e=energy(),t=S.targets,f=S.food.filter(x=>x.date===iso()),h=S.habits.find(x=>x.date===iso())||{},a=adherence(7),w=curW(),s=startW(),r=weeklyRate();
  const last=byDate(S.checkins).at(-1),due=!last||last.date<=addDays(iso(),-7);
- const todo=S.plan.filter(x=>x.day===DAYS[new Date().getDay()]);
  return `${hero()}
  ${!S.profile.height?'<div class="card">Mulai dengan mengisi <b>Profil</b> dan <b>Target</b> di menu Lainnya.</div>':''}
  ${due?'<div class="card">⏰ Check-in mingguan belum diisi.</div>':''}
@@ -162,9 +174,9 @@ home(){const e=energy(),t=S.targets,f=S.food.filter(x=>x.date===iso()),h=S.habit
  ${!S.plan.some(x=>x.name==='Goblet squat')?'<div class="card"><h2>Program 16 Des - 20 Jan 🎀</h2><p>Jadwal latihan, target nutrisi, dan panduan treadmill dari PDF-mu.</p><button data-pdfprog>Masukkan program PDF</button></div>':''}
  ${!S.menu.length?'<div class="card"><h2>Menu contoh</h2><p>Menu 7 hari tanpa alat dan tanpa bahan mahal. Bisa kamu ubah.</p><button data-sample>Pakai menu contoh</button></div>':''}
  ${checkCard(iso())}
+ ${homeWorkout()}
  <div class="grid">${stat('Berat sekarang',fmt(w)+' kg','Target '+fmt(S.profile.targetW||null)+' kg')}${stat('Perubahan',w&&s?(w>s?'+':'')+fmt(w-s)+' kg':'–',r===null?'butuh data ≥ 7 hari':fmt(r,2)+' kg/minggu')}${stat('BMI',fmt(e.bmi),'indikator skrining, bukan diagnosis')}${stat('TDEE',fmt(e.tdee,0),'BMR '+fmt(e.bmr,0)+' kkal')}</div>
  <div class="card"><h2>Air & langkah 💧</h2>${bar('Air',+h.water||0,t.water,'ml')}${bar('Langkah',+h.steps||0,t.steps,'')}<button data-water="250" data-today="1">+ 250 ml air</button></div>
- <div class="card"><h2>Latihan hari ini</h2>${todo.map(x=>`<div>• ${esc(x.name)}</div>`).join('')||'<p class="muted">Tidak ada jadwal.</p>'}</div>
  <div class="card"><h2>Kepatuhan 7 hari</h2>Diet: <b>${fmt(a.diet,0)}%</b> · Latihan: <b>${fmt(a.workout,0)}%</b> · Air: <b>${fmt(a.water,0)}%</b><br><small>Diet = hari tercatat dengan kalori ±10% dari target. Latihan = sesi selesai (sebagian dihitung ½) dibanding jadwal saat ini. Air = hari mencapai target dari 7 hari.</small></div>
  <div class="card"><h2>Grafik berat</h2>${chart(series('weight'),'kg')}</div>`},
 
