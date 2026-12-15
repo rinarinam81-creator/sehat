@@ -87,7 +87,7 @@ function weeklyRate(){const s=series('weight');if(s.length<2)return null;const d
 function chart(pts,unit=''){if(pts.length<2)return '<p class="muted">Grafik muncul setelah ada minimal 2 data.</p>';
  const ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),r=hi-lo||1;
  const xy=pts.map((p,i)=>[10+i*300/(pts.length-1),95-(p[1]-lo)/r*75]);
- return `<svg viewBox="0 0 320 120" width="100%"><polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="${xy.join(' ')}"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#14213d"/>`).join('')}<text x="10" y="12" font-size="10">${fmt(hi)} ${unit} tertinggi · ${fmt(lo)} terendah</text><text x="10" y="115" font-size="10">${pts[0][0]}</text><text x="310" y="115" font-size="10" text-anchor="end">${pts.at(-1)[0]}</text></svg>`}
+ return `<svg viewBox="0 0 320 120" width="100%"><polyline fill="none" stroke="#e8758a" stroke-width="2.5" points="${xy.join(' ')}"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#a8324a"/>`).join('')}<text x="10" y="12" font-size="10">${fmt(hi)} ${unit} tertinggi · ${fmt(lo)} terendah</text><text x="10" y="115" font-size="10">${pts[0][0]}</text><text x="310" y="115" font-size="10" text-anchor="end">${pts.at(-1)[0]}</text></svg>`}
 const stat=(l,v,s='')=>`<div class="card"><small>${l}</small><div class="big">${v}</div><small>${s}</small></div>`;
 const bar=(l,v,t,u)=>`<div class="row" style="justify-content:space-between"><span>${l}</span><small>${fmt(v,0)} / ${t?fmt(t,0):'belum diatur'} ${u}${t?` · ${v>t?'lebih '+fmt(v-t,0):'sisa '+fmt(t-v,0)}`:''}</small></div><div class="bar ${t&&v>t?'over':''}"><i style="width:${t?Math.min(100,v/t*100):0}%"></i></div>`;
 const acts=(t,id)=>`<button class="alt" data-edit="${t}:${id}">Ubah</button><button class="del" data-del="${t}:${id}">✕</button>`;
@@ -101,16 +101,53 @@ const dayName=d=>DAYS[new Date(d+'T12:00').getDay()];
 const doneOn=d=>(S.done.find(x=>x.date===d)?.items||[]).filter(id=>S.checklist.some(c=>c.id===id));
 function checkCard(d){const on=doneOn(d);return `<div class="card"><h2>Ceklis ${d===iso()?'hari ini':d} (${on.length}/${S.checklist.length})</h2>${S.checklist.map(c=>`<label class="row" style="flex-wrap:nowrap;font-size:16px;padding:5px 0"><input type="checkbox" data-check="${c.id}" data-date="${d}" ${on.includes(c.id)?'checked':''} style="width:22px;height:22px;flex:none"><span>${esc(c.text)}</span></label>`).join('')||empty}</div>`}
 
+/* program contoh: pemula, tanpa alat. [hari,gerakan,kategori,set,repetisi,menit,istirahat] */
+const SPLAN=[
+['Senin','Jalan cepat (pemanasan)','Cardio','','',10,''],['Senin','Squat ke kursi','Strength',3,'12','',60],['Senin','Glute bridge','Strength',3,'15','',60],['Senin','Reverse lunge (pegangan kursi)','Strength',2,'8 per kaki','',60],['Senin','Dead bug','Strength',3,'8 per sisi','',45],
+['Selasa','Jalan kaki santai-cepat','Cardio','','',35,''],
+['Rabu','Jalan cepat (pemanasan)','Cardio','','',10,''],['Rabu','Push-up di dinding/meja','Strength',3,'10','',60],['Rabu','Row dengan botol air','Strength',3,'12','',60],['Rabu','Shoulder press botol air','Strength',3,'10','',60],['Rabu','Triceps dip kursi (kaki ditekuk)','Strength',2,'8','',60],['Rabu','Plank lutut','Strength',3,'20 detik','',45],
+['Kamis','Jalan kaki santai-cepat','Cardio','','',35,''],
+['Jumat','Jalan cepat (pemanasan)','Cardio','','',10,''],['Jumat','Squat','Strength',3,'12','',60],['Jumat','Push-up di dinding/meja','Strength',3,'10','',60],['Jumat','Glute bridge','Strength',3,'15','',60],['Jumat','Bird dog','Strength',3,'8 per sisi','',45],
+['Sabtu','Jalan cepat atau sepeda','Cardio','','',40,''],
+['Minggu','Peregangan dan jalan santai','Recovery','','',20,'']];
+/* menu contoh per hari: sarapan, siang, malam, camilan */
+const SMENU={
+Senin:['2 telur rebus + 1 pisang','Nasi 1 centong, ayam panggang, tumis bayam','Ikan bakar, tahu kukus, lalapan','Pepaya 1 mangkuk'],
+Selasa:['Oat 4 sdm + telur rebus','Nasi 1 centong, ikan pepes, sayur asem','Sup ayam sayur, tempe panggang','Apel 1 buah'],
+Rabu:['Roti gandum 2 lembar + telur dadar sedikit minyak','Nasi 1 centong, tempe tahu bacem tanpa gula tambahan, capcay','Ayam rebus suwir, tumis buncis','Yogurt tawar'],
+Kamis:['Ubi rebus + 2 telur','Gado-gado, bumbu kacang dipisah, tanpa kerupuk','Ikan kukus, sayur bening','Semangka 1 mangkuk'],
+Jumat:['Oat 4 sdm + pisang + susu tawar','Nasi 1 centong, ayam bakar, lalapan','Tahu telur kukus, tumis sawi','Kacang rebus 1 genggam'],
+Sabtu:['Telur orak-arik sayur + 1 buah','Soto ayam bening, nasi 1 centong','Ikan bakar, urap sedikit kelapa','Jambu biji 1 buah'],
+Minggu:['Bubur ayam porsi kecil + 1 telur','Makan bebas porsi wajar, ada lauk protein dan sayur','Pepes tahu ikan, sayur bening','Pepaya 1 mangkuk']};
+async function fillSample(){const id=(p,i)=>p+i+Date.now().toString(36);
+ if(!S.plan.length)S.plan=SPLAN.map(([day,name,cat,sets,reps,dur,rest],i)=>({id:id('p',i),day,name,cat,sets,reps,load:'',dur,rest,rpe:'',note:''}));
+ if(!S.menu.length)S.menu=Object.entries(SMENU).flatMap(([day,a],n)=>a.map((name,i)=>({id:id('m',n+'x'+i),day,cat:['Sarapan','Makan siang','Makan malam','Camilan'][i],name,portion:''})));
+ await save('Program dan menu contoh dimasukkan');render()}
+
+/* karakter: stroberi */
+const BERRY='<g><path d="M0 30C-22 22-34 2-28-14-22-28-8-24 0-20 8-24 22-28 28-14 34 2 22 22 0 30Z" fill="#e8566f"/><path d="M0-19-16-30-4-27 0-38 4-27 16-30Z" fill="#5fae6b"/><circle cx="-10" cy="-4" r="3" fill="#3a1620"/><circle cx="10" cy="-4" r="3" fill="#3a1620"/><path d="M-7 6Q0 13 7 6" fill="none" stroke="#3a1620" stroke-width="2.5" stroke-linecap="round"/><circle cx="-18" cy="4" r="4" fill="#ffb3bf"/><circle cx="18" cy="4" r="4" fill="#ffb3bf"/></g>';
+function hero(){const t=S.targets,f=S.food.filter(x=>x.date===iso()),cal=sum(f,'cal'),p=t.cal?Math.min(100,cal/t.cal*100):0,now=iso();
+ const left=S.profile.start?Math.round((new Date(addDays(S.profile.start,30))-new Date(now))/864e5):null;
+ const week=[-3,-2,-1,0,1,2,3].map(n=>{const d=addDays(now,n),c=doneOn(d).length;return `<div class="${n?'':'on'}">${dayName(d).slice(0,3)}<b>${+d.slice(8)}</b>${c&&c===S.checklist.length?'⭐':c?'•':'&nbsp;'}</div>`}).join('');
+ const macro=(l,k)=>{const v=sum(f,k);return `<div>${l}<div class="bar ${t[k]&&v>t[k]?'over':''}"><i style="width:${t[k]?Math.min(100,v/t[k]*100):0}%"></i></div><b>${fmt(v,0)}</b> / ${t[k]?fmt(t[k],0):'–'} g</div>`};
+ return `<div class="hero"><h1>Semangat${S.profile.name?', '+esc(S.profile.name):''}! 🌸</h1>${left>0?`<span class="chip">🎀 ${left} hari lagi menuju acaramu</span>`:left===0?'<span class="chip">🎉 Hari acaramu!</span>':''}
+ <div class="week">${week}</div>
+ <div class="panel"><div style="font-size:30px;font-weight:800;color:#d9536a">${fmt(cal,0)} <small>/ ${t.cal?fmt(t.cal,0):'–'} kkal</small></div>
+ <div class="ring"><svg viewBox="0 0 240 150" role="img" aria-label="Kalori hari ini"><path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#fbe3e7" stroke-width="20" stroke-linecap="round"/>${p?`<path d="M25 130A95 95 0 0 1 215 130" fill="none" stroke="#e8758a" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/>`:''}<g transform="translate(120 98) scale(1.35)">${BERRY}</g></svg></div>
+ <b>${!t.cal?'Atur target di menu Lainnya':cal>t.cal?'Lewat '+fmt(cal-t.cal,0)+' kkal, besok lanjut lagi':'Masih ada '+fmt(t.cal-cal,0)+' kkal'}</b>
+ <div class="macros">${macro('Karbo','carb')}${macro('Protein','pro')}${macro('Lemak','fat')}</div></div></div>`}
+
 const V={
 home(){const e=energy(),t=S.targets,f=S.food.filter(x=>x.date===iso()),h=S.habits.find(x=>x.date===iso())||{},a=adherence(7),w=curW(),s=startW(),r=weeklyRate();
  const last=byDate(S.checkins).at(-1),due=!last||last.date<=addDays(iso(),-7);
  const todo=S.plan.filter(x=>x.day===DAYS[new Date().getDay()]);
- return `<h1>Halo${S.profile.name?', '+esc(S.profile.name):''}</h1>
+ return `${hero()}
  ${!S.profile.height?'<div class="card">Mulai dengan mengisi <b>Profil</b> dan <b>Target</b> di menu Lainnya.</div>':''}
  ${due?'<div class="card">⏰ Check-in mingguan belum diisi.</div>':''}
+ ${!S.plan.length||!S.menu.length?'<div class="card"><h2>Program 30 hari</h2><p>Contoh untuk pemula tanpa alat. Bisa kamu ubah.</p><button data-sample>Pakai program & menu contoh</button></div>':''}
  ${checkCard(iso())}
  <div class="grid">${stat('Berat sekarang',fmt(w)+' kg','Target '+fmt(S.profile.targetW||null)+' kg')}${stat('Perubahan',w&&s?(w>s?'+':'')+fmt(w-s)+' kg':'–',r===null?'butuh data ≥ 7 hari':fmt(r,2)+' kg/minggu')}${stat('BMI',fmt(e.bmi),'indikator skrining, bukan diagnosis')}${stat('TDEE',fmt(e.tdee,0),'BMR '+fmt(e.bmr,0)+' kkal')}</div>
- <div class="card"><h2>Nutrisi hari ini</h2>${bar('Kalori',sum(f,'cal'),t.cal,'kkal')}${bar('Protein',sum(f,'pro'),t.pro,'g')}${bar('Karbo',sum(f,'carb'),t.carb,'g')}${bar('Lemak',sum(f,'fat'),t.fat,'g')}${bar('Air',+h.water||0,t.water,'ml')}${bar('Langkah',+h.steps||0,t.steps,'')}</div>
+ <div class="card"><h2>Air & langkah 💧</h2>${bar('Air',+h.water||0,t.water,'ml')}${bar('Langkah',+h.steps||0,t.steps,'')}<button data-water="250" data-today="1">+ 250 ml air</button></div>
  <div class="card"><h2>Latihan hari ini</h2>${todo.map(x=>`<div>• ${esc(x.name)}</div>`).join('')||'<p class="muted">Tidak ada jadwal.</p>'}</div>
  <div class="card"><h2>Kepatuhan 7 hari</h2>Diet: <b>${fmt(a.diet,0)}%</b> · Latihan: <b>${fmt(a.workout,0)}%</b> · Air: <b>${fmt(a.water,0)}%</b><br><small>Diet = hari tercatat dengan kalori ±10% dari target. Latihan = sesi selesai (sebagian dihitung ½) dibanding jadwal saat ini. Air = hari mencapai target dari 7 hari.</small></div>
  <div class="card"><h2>Grafik berat</h2>${chart(series('weight'),'kg')}</div>`},
@@ -194,8 +231,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.del)del(...d.del.split(':'))
  else if(d.day){day=addDays(day,+d.day);render()}
  else if(d.log){const p=S.plan.find(x=>x.id===d.log);form('logs',null,{name:p.name,status:'Selesai',sets:p.sets,reps:parseInt(p.reps)||'',load:p.load,dur:p.dur,rpe:p.rpe})}
+ else if('sample'in d)await fillSample()
  else if(d.eat){const{id,day:_,...m}=S.menu.find(x=>x.id===d.eat);form('food',null,m)}
- else if(d.water){let h=S.habits.find(x=>x.date===day);if(!h){h={id:Date.now().toString(36),date:day};S.habits.push(h)}h.water=(+h.water||0)+ +d.water;await save();render()}
+ else if(d.water){if(d.today)day=iso();let h=S.habits.find(x=>x.date===day);if(!h){h={id:Date.now().toString(36),date:day};S.habits.push(h)}h.water=(+h.water||0)+ +d.water;await save();render()}
  else if('checkin'in d)checkin()
  else if(b.id==='exp')exportData()
  else if(b.id==='wipe'&&confirm('Hapus SEMUA data dan foto?')&&confirm('Yakin? Tidak bisa dibatalkan.')){S=blank();await save('Semua data dihapus');render()}});

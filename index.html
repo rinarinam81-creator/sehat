@@ -1,6 +1,6 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14213d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#e98798">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <title>FitTrack Pro</title><style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f4f6f8;color:#14213d;padding-bottom:80px}
@@ -21,6 +21,21 @@ dialog{border:0;border-radius:14px;width:min(94vw,480px);max-height:88vh;padding
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#14213d;color:#fff;padding:9px 15px;border-radius:9px;display:none;z-index:9}
 @media(min-width:800px){body{padding:0 0 0 180px}nav{top:0;right:auto;width:180px;flex-direction:column;justify-content:flex-start;border-right:1px solid #e5e7eb}nav button{flex:0;text-align:left;padding:13px 18px;font-size:15px}.grid{grid-template-columns:repeat(4,1fr)}}
+
+/* tema pink */
+body{background:#fdeef0;color:#4a2b33;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+h1{font-size:23px;color:#a8324a}.card{border-radius:22px;box-shadow:0 4px 14px #d9536a1a}
+button,.btn{background:#d9536a;border-radius:99px;font-weight:700}button.alt{background:#fce3e7;color:#a8324a}button.del{background:#fff0f0;color:#b4232f}
+input,select,textarea{border-color:#f3cdd4;border-radius:14px;color:#4a2b33}input[type=checkbox]{accent-color:#d9536a}
+small,.muted{color:#8f6b73}.bar{background:#fbe3e7}.bar i{background:#e8758a;border-radius:9px}.bar.over i{background:#9f1d35}
+.item,td,th{border-color:#fbe3e7}nav{border-color:#f8d5db;border-radius:22px 22px 0 0}nav button,nav button.on{background:none}nav button{color:#a98a91}nav button.on{color:#d9536a}
+#toast{background:#a8324a}dialog{border-radius:24px}
+.hero{background:linear-gradient(160deg,#f2aab5,#e98798);color:#4a1621;border-radius:28px;padding:16px;margin-bottom:12px}
+.hero h1{color:#fff;margin:0;text-shadow:0 1px 3px #8a2539aa}.chip{display:inline-block;background:#fff;color:#a8324a;border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px;margin-top:6px}
+.week{display:flex;gap:4px;margin:12px 0}.week div{flex:1;text-align:center;font-size:11px;border-radius:14px;padding:6px 0;background:#ffffff66}.week div.on{background:#4a1621;color:#fff}.week b{display:block;font-size:15px}
+.panel{background:#fff;border-radius:22px;padding:14px;text-align:center}.ring{position:relative;max-width:270px;margin:auto}.ring svg{display:block;width:100%}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:13px}
+@media(min-width:800px){nav{border-radius:0}}
 @media print{nav,button,.noprint,select{display:none!important}body{padding:0;background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style></head><body><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog><div id="toast"></div>
 <script src="app.js"></script></body></html>
